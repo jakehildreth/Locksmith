@@ -48,7 +48,7 @@ function Invoke-Locksmith {
     Presents a grid view of the available scan types that can be selected and run them after you click OK.
 
     .PARAMETER OutputPath
-    Specify the path where you want to save reports and mitigation scripts.
+    Specify the path where you want to save reports and mitigation scripts. Modes 2 and 3 create the directory if it does not exist. The path cannot be an existing file.
 
     .INPUTS
     None. You cannot pipe objects to Invoke-Locksmith.ps1.
@@ -107,9 +107,14 @@ function Invoke-Locksmith {
         )]
         [array]$Scans = 'All',
 
-        # The directory to save the output in (defaults to the current working directory).
+        # The directory to save the output in (defaults to the current working directory). Created in Modes 2 and 3 if it does not exist.
         [Parameter()]
-        [ValidateScript({ Test-Path -Path $_ -PathType Container })]
+        [ValidateScript({
+                if (Test-Path -Path $_ -PathType Leaf) {
+                    throw "OutputPath must be a directory, not a file. Got: $_"
+                }
+                $true
+            })]
         [string]$OutputPath = $PWD,
 
         # The credential to use for working with ADCS.
@@ -138,6 +143,11 @@ function Invoke-Locksmith {
     Write-Host $LogoPart1 -ForegroundColor Magenta
     Write-Host $LogoPart2 -ForegroundColor White
     Write-Host $VersionBanner -ForegroundColor Red
+
+    # Create the output directory up front so a bad path fails before a long scan, not after it.
+    if ($Mode -in @(2, 3)) {
+        New-Item -Path $OutputPath -ItemType Directory -Force -ErrorAction Stop | Out-Null
+    }
 
     # Check if ActiveDirectory PowerShell module is available, and attempt to install if not found
     $RSATInstalled = Test-IsRSATInstalled

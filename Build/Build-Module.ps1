@@ -161,7 +161,12 @@ Build-Module -ModuleName 'Locksmith' {
             [array]$Scans = 'All',
 
             [Parameter()]
-            [ValidateScript({ Test-Path -Path $_ -PathType Container })]
+            [ValidateScript({
+                    if (Test-Path -Path $_ -PathType Leaf) {
+                        throw "OutputPath must be a directory, not a file. Got: $_"
+                    }
+                    $true
+                })]
             [string]$OutputPath = $PWD,
 
             # The credential to use for working with ADCS.
@@ -174,7 +179,7 @@ Build-Module -ModuleName 'Locksmith' {
         )
     }
 
-    $PostScriptMerge = { Invoke-Locksmith -Mode $Mode -Scans $Scans -LocalCAOnly $LocalCAOnly }
+    $PostScriptMerge = { Invoke-Locksmith -Mode $Mode -Scans $Scans -OutputPath $OutputPath -Credential $Credential -LocalCAOnly:$LocalCAOnly }
 
     # New-ConfigurationArtefact -Type Packed -Enable -Path "$PSScriptRoot\..\Artefacts\Packed" -ArtefactName '<ModuleName>.zip'
     New-ConfigurationArtefact -Type Script -Enable -Path "$PSScriptRoot\..\Artefacts\Script" -PreScriptMerge $PreScriptMerge -PostScriptMerge $PostScriptMerge -ScriptName 'Invoke-<ModuleName>.ps1'

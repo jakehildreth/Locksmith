@@ -38,7 +38,10 @@
             ($object.objectClass -eq 'pKIEnrollmentService') -and $object.CAHostDistinguishedName -and
             ( ($object.CAAdministrator) -or ($object.CertificateManager) )
         } | ForEach-Object {
-            Write-Output $object.CAAdministrator -PipelineVariable admin | ForEach-Object {
+            # Set-AdditionalCAProperty stores these strings when it cannot read the CA's security settings.
+            Write-Output $object.CAAdministrator -PipelineVariable admin | Where-Object {
+                $admin -notin @('CA Unavailable', 'Failure')
+            } | ForEach-Object {
                 $SID = Convert-IdentityReferenceToSid -Object $admin
                 if ($SID -notmatch $SafeUsers) {
                     $Issue = [pscustomobject]@{
@@ -74,7 +77,9 @@ More info:
                 }
             }
 
-            Write-Output $object.CertificateManager -PipelineVariable admin | ForEach-Object {
+            Write-Output $object.CertificateManager -PipelineVariable admin | Where-Object {
+                $admin -notin @('CA Unavailable', 'Failure')
+            } | ForEach-Object {
                 $SID = Convert-IdentityReferenceToSid -Object $admin
                 if ($SID -notmatch $SafeUsers) {
                     $Issue = [pscustomobject]@{

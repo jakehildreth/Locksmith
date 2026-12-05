@@ -11,7 +11,12 @@ param (
     [array]$Scans = 'All',
 
     [Parameter()]
-    [ValidateScript({ Test-Path -Path $_ -PathType Container })]
+    [ValidateScript({
+            if (Test-Path -Path $_ -PathType Leaf) {
+                throw "OutputPath must be a directory, not a file. Got: $_"
+            }
+            $true
+        })]
     [string]$OutputPath = $PWD,
 
     # The credential to use for working with ADCS.
@@ -1733,7 +1738,10 @@ function Find-ESC7 {
             ($object.objectClass -eq 'pKIEnrollmentService') -and $object.CAHostDistinguishedName -and
             ( ($object.CAAdministrator) -or ($object.CertificateManager) )
         } | ForEach-Object {
-            Write-Output $object.CAAdministrator -PipelineVariable admin | ForEach-Object {
+            # Set-AdditionalCAProperty stores these strings when it cannot read the CA's security settings.
+            Write-Output $object.CAAdministrator -PipelineVariable admin | Where-Object {
+                $admin -notin @('CA Unavailable', 'Failure')
+            } | ForEach-Object {
                 $SID = Convert-IdentityReferenceToSid -Object $admin
                 if ($SID -notmatch $SafeUsers) {
                     $Issue = [pscustomobject]@{
@@ -1769,7 +1777,9 @@ More info:
                 }
             }
 
-            Write-Output $object.CertificateManager -PipelineVariable admin | ForEach-Object {
+            Write-Output $object.CertificateManager -PipelineVariable admin | Where-Object {
+                $admin -notin @('CA Unavailable', 'Failure')
+            } | ForEach-Object {
                 $SID = Convert-IdentityReferenceToSid -Object $admin
                 if ($SID -notmatch $SafeUsers) {
                     $Issue = [pscustomobject]@{
@@ -3615,7 +3625,7 @@ function Set-RiskRating {
     $RiskScoring = @()
 
     # CA issues don't rely on a principal and have a base risk of Medium.
-    if ($Issue.Technique -in @('DETECT', 'ESC6', 'ESC7', 'ESC8', 'ESC11', 'ESC17')) {
+    if ($Issue.Technique -in @('DETECT', 'ESC6', 'ESC7', 'ESC8', 'ESC11', 'ESC16', 'ESC17')) {
         $RiskValue += 3
         $RiskScoring += 'Base Score: 3'
 
@@ -3666,7 +3676,7 @@ function Set-RiskRating {
     }
 
     # Template and object issues rely on a principal and have complex scoring.
-    if ($Issue.Technique -notin @('DETECT', 'ESC6', 'ESC7', 'ESC8', 'ESC11', 'ESC17')) {
+    if ($Issue.Technique -notin @('DETECT', 'ESC6', 'ESC7', 'ESC8', 'ESC11', 'ESC16', 'ESC17')) {
         $RiskScoring += 'Base Score: 0'
 
         # Templates are more dangerous when enabled, but objects cannot be enabled/disabled.
@@ -5137,7 +5147,7 @@ function Invoke-Locksmith {
     Presents a grid view of the available scan types that can be selected and run them after you click OK.
 
     .PARAMETER OutputPath
-    Specify the path where you want to save reports and mitigation scripts.
+    Specify the path where you want to save reports and mitigation scripts. Modes 2 and 3 create the directory if it does not exist. The path cannot be an existing file.
 
     .INPUTS
     None. You cannot pipe objects to Invoke-Locksmith.ps1.
@@ -5196,9 +5206,14 @@ function Invoke-Locksmith {
         )]
         [array]$Scans = 'All',
 
-        # The directory to save the output in (defaults to the current working directory).
+        # The directory to save the output in (defaults to the current working directory). Created in Modes 2 and 3 if it does not exist.
         [Parameter()]
-        [ValidateScript({ Test-Path -Path $_ -PathType Container })]
+        [ValidateScript({
+                if (Test-Path -Path $_ -PathType Leaf) {
+                    throw "OutputPath must be a directory, not a file. Got: $_"
+                }
+                $true
+            })]
         [string]$OutputPath = $PWD,
 
         # The credential to use for working with ADCS.
@@ -5210,7 +5225,7 @@ function Invoke-Locksmith {
         [switch]$LocalCAOnly = $False
     )
 
-    $Version = '2026.11.140721'
+    $Version = '2026.12.51246'
     $LogoPart1 = @'
     _       _____  _______ _     _ _______ _______ _____ _______ _     _
     |      |     | |       |____/  |______ |  |  |   |      |    |_____|
@@ -5227,6 +5242,11 @@ function Invoke-Locksmith {
     Write-Host $LogoPart1 -ForegroundColor Magenta
     Write-Host $LogoPart2 -ForegroundColor White
     Write-Host $VersionBanner -ForegroundColor Red
+
+    # Create the output directory up front so a bad path fails before a long scan, not after it.
+    if ($Mode -in @(2, 3)) {
+        New-Item -Path $OutputPath -ItemType Directory -Force -ErrorAction Stop | Out-Null
+    }
 
     # Check if ActiveDirectory PowerShell module is available, and attempt to install if not found
     $RSATInstalled = Test-IsRSATInstalled
@@ -5526,4 +5546,4 @@ Invoke-Locksmith -Mode 1
 }
 
 
-Invoke-Locksmith -Mode $Mode -Scans $Scans -LocalCAOnly $LocalCAOnly
+Invoke-Locksmith -Mode $Mode -Scans $Scans -OutputPath $OutputPath -Credential $Credential -LocalCAOnly:$LocalCAOnly
