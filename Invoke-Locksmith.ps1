@@ -5225,7 +5225,7 @@ function Invoke-Locksmith {
         [switch]$LocalCAOnly = $False
     )
 
-    $Version = '2026.12.51246'
+    $Version = '2026.12.51951'
     $LogoPart1 = @'
     _       _____  _______ _     _ _______ _______ _____ _______ _     _
     |      |     | |       |____/  |______ |  |  |   |      |    |_____|
