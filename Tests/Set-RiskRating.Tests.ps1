@@ -1,7 +1,7 @@
 BeforeAll {
     Import-Module ActiveDirectory -ErrorAction Stop
     . $PSScriptRoot/../Private/Set-RiskRating.ps1
-    function Get-SidObjectClass { param($Sid) 'user' }
+    function Get-SidObjectClass { param($Sid) [pscustomobject]@{ objectClass = 'user' } }
     function Find-ESC6 { }
 
     $script:FakeADCSObject = New-Object Microsoft.ActiveDirectory.Management.ADObject

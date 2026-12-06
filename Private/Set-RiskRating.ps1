@@ -120,7 +120,7 @@ function Set-RiskRating {
         if ($Issue.Technique -eq 'ESC7') {
             # If an Issue can be tied to a principal, the principal's objectClass impacts the Issue's risk
             $SID = $Issue.IdentityReferenceSID.ToString()
-            $IdentityReferenceObjectClass = Get-SidObjectClass -Sid $SID
+            $IdentityReferenceObjectClass = (Get-SidObjectClass -Sid $SID).objectClass
 
             if ($Issue.IdentityReferenceSID -match $UnsafeUsers) {
                 # Authenticated Users, Domain Users, Domain Computers etc. are very risky
@@ -179,7 +179,7 @@ function Set-RiskRating {
 
         # If an Issue can be tied to a principal, the principal's objectClass impacts the Issue's risk
         $SID = $Issue.IdentityReferenceSID.ToString()
-        $IdentityReferenceObjectClass = Get-SidObjectClass -Sid $SID
+        $IdentityReferenceObjectClass = (Get-SidObjectClass -Sid $SID).objectClass
 
 
         if ($Issue.IdentityReferenceSID -match $UnsafeUsers) {
@@ -233,7 +233,7 @@ function Set-RiskRating {
                             }
                         }
                         $escSID = $esc.IdentityReferenceSID.ToString()
-                        $escIdentityReferenceObjectClass = Get-SidObjectClass -Sid $escSID
+                        $escIdentityReferenceObjectClass = (Get-SidObjectClass -Sid $escSID).objectClass
                         if ($escSID -match $SafeUsers) {
                             # Safe Users are admins. Authenticating as an admin is bad.
                             $Principals += $esc.IdentityReference.Value
@@ -280,7 +280,7 @@ function Set-RiskRating {
                             }
                         }
                         $escSID = $esc.IdentityReferenceSID.ToString()
-                        $escIdentityReferenceObjectClass = Get-SidObjectClass -Sid $escSID
+                        $escIdentityReferenceObjectClass = (Get-SidObjectClass -Sid $escSID).objectClass
                         if ($escSID -match $SafeUsers) {
                             # Safe Users are admins. Authenticating as an admin is bad.
                             $Principals += $esc.IdentityReference.Value
@@ -331,7 +331,7 @@ function Set-RiskRating {
                             }
                         }
                         $escSID = $esc.IdentityReferenceSID.ToString()
-                        $escIdentityReferenceObjectClass = Get-SidObjectClass -Sid $escSID
+                        $escIdentityReferenceObjectClass = (Get-SidObjectClass -Sid $escSID).objectClass
                         if ($escSID -match $UnsafeUsers) {
                             # Unsafe Users are large groups.
                             $Principals += $esc.IdentityReference.Value
@@ -367,7 +367,7 @@ function Set-RiskRating {
                             }
                         }
                         $escSID = $esc.IdentityReferenceSID.ToString()
-                        $escIdentityReferenceObjectClass = Get-SidObjectClass -Sid $escSID
+                        $escIdentityReferenceObjectClass = (Get-SidObjectClass -Sid $escSID).objectClass
                         if ($escSID -match $UnsafeUsers) {
                             # Unsafe Users are large groups.
                             $Principals += $esc.IdentityReference.Value
